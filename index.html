@@ -325,9 +325,7 @@
       <div class="grid2">
         <div><label class="f" for="nombre">Tu nombre</label><input type="text" id="nombre" autocomplete="name" placeholder="Nombre y apellido"></div>
         <div><label class="f" for="proceso">Proceso que lideras</label><input type="text" id="proceso" placeholder="Ej.: Planeación"></div>
-      </div>
-      <div style="margin-top:14px"><label class="f" for="correo">Tu correo de Explora (opcional: te llega copia del reporte)</label><input type="text" id="correo" inputmode="email" autocomplete="email" placeholder="nombre@parqueexplora.org"></div>
-    </section>
+      </div>    </section>
 
     <section class="block" data-step="1">
       <h2><span class="num">1</span>¿Cómo va tu semana?</h2>
@@ -575,15 +573,12 @@
   function renderAll(){
     $("semana-lbl").textContent = "Semana que cierra el viernes " + dmy(st.semana);
     $("nombre").value = st.nombre; $("proceso").value = st.proceso;
-    if(st.correo == null) st.correo = load("uau_correo") || "";
-    $("correo").value = st.correo;
     $("sin-necesito").checked = !!st.sinNecesito; $("necesito").value = st.necesito; $("necesito").disabled = !!st.sinNecesito;
     renderSemaforo(); renderPrevios(); renderLogros(); renderNuevos();
   }
 
   $("nombre").addEventListener("input", function(e){ st.nombre = e.target.value; persist(); });
   $("proceso").addEventListener("input", function(e){ st.proceso = e.target.value; persist(); });
-  $("correo").addEventListener("input", function(e){ st.correo = e.target.value; save("uau_correo", e.target.value); persist(); });
   $("riesgo").addEventListener("input", function(e){ st.riesgo = e.target.value; persist(); });
   $("necesito").addEventListener("input", function(e){ st.necesito = e.target.value; persist(); });
   $("sin-necesito").addEventListener("change", function(e){ st.sinNecesito = e.target.checked; $("necesito").disabled = st.sinNecesito; persist(); });
@@ -668,26 +663,26 @@
       $("nuevos").querySelectorAll(".row").forEach(function(row, i){ var p = st.nuevos[i]; if(p && p.t.trim() && !p.f) row.querySelector("input[type=date]").classList.add("bad"); });
       $("nuevos").scrollIntoView({block:"center"}); return; }
     if(!r.previos.length && !r.logros.length && !r.nuevos.length){ toast("Agrega al menos un compromiso o un logro."); return; }
-    var correo = (st.correo || "").trim();
-    if(correo && !/^[^\s@]+@parqueexplora\.org$/i.test(correo)){ toast("El correo para la copia debe ser @parqueexplora.org (o déjalo vacío)."); $("correo").focus(); return; }
     ultimoTexto = texto(r);
     $("out").textContent = ultimoTexto;
     var asunto = "Seguimiento Uno a Uno · " + r.nombre + " · " + dmy(r.semana);
     $("btn-correo").href = "mailto:" + DESTINO + "?subject=" + encodeURIComponent(asunto) + "&body=" + encodeURIComponent("(Pega aquí el reporte con Ctrl+V)\n\n");
     if(!ENVIO){ save(KEY_LAST, r); modoListo("manual"); location.hash = "listo"; return; }
     var b = $("btn-generar"); b.disabled = true; etiqueta(b, "Enviando…");
-    fetch(ENVIO, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({asunto:asunto, texto:ultimoTexto, copia:correo})})
+    fetch(ENVIO, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({texto:ultimoTexto})})
       .then(function(res){ return res.json(); })
       .then(function(j){ if(!j || !j.ok) throw new Error((j && j.error) || "envio"); save(KEY_LAST, r); modoListo("enviado"); location.hash = "listo"; })
-      .catch(function(){ save(KEY_LAST, r); modoListo("fallo"); location.hash = "listo"; })
+      .catch(function(e){ save(KEY_LAST, r); modoListo("fallo", e && e.message); location.hash = "listo"; })
       .then(function(){ b.disabled = false; etiqueta(b, "Enviar reporte"); });
   });
   function etiqueta(b, t){ for(var i = 0; i < b.childNodes.length; i++){ if(b.childNodes[i].nodeType === 3 && b.childNodes[i].nodeValue.trim()){ b.childNodes[i].nodeValue = t; return; } } }
-  function modoListo(m){
+  function modoListo(m, err){
     var enviado = m === "enviado";
     $("listo-t").textContent = enviado ? "Reporte enviado" : (m === "fallo" ? "No se pudo enviar automáticamente" : "Tu reporte está listo");
-    $("listo-p").textContent = enviado ? "Ya llegó a la Dirección Financiera y Estratégica. No tienes que hacer nada más." + ((st.correo||"").trim() ? " Te llega una copia a tu correo." : "")
-      : (m === "fallo" ? "Revisa tu conexión y vuelve a intentar, o envíalo por correo con el botón de abajo." : "Envíalo a la Dirección Financiera y Estratégica: \"Copiar y abrir correo\" lo deja listo para pegar.");
+    $("listo-p").textContent = enviado ? "Ya llegó a la Dirección Financiera y Estratégica. No tienes que hacer nada más. Descarga tu copia para la próxima semana."
+      : (m === "fallo" ? (err === "limite" ? "El envío automático está ocupado en este momento. Envíalo por correo con el botón de abajo."
+          : "Puede ser la conexión. Vuelve a intentar con \"Volver a editar\" y enviar, o envíalo por correo con el botón de abajo.")
+        : "Envíalo a la Dirección Financiera y Estratégica: \"Copiar y abrir correo\" lo deja listo para pegar.");
     $("paso-correo").hidden = enviado;
     $("num-copia").textContent = enviado ? "1" : "2";
   }
