@@ -479,11 +479,21 @@
     var c = new URLSearchParams(location.search).get("c"); if(!c) return;
     var o = decode(c);
     if(o && Array.isArray(o.items)){
+      var h = 0; for(var i = 0; i < c.length; i++) h = (h * 31 + c.charCodeAt(i)) | 0;   // huella del enlace completo
+      var origen = "enlace:" + (o.g || "") + ":" + h;
       var keep = (st.nombre && o.nombre && st.nombre.trim().toLowerCase() === String(o.nombre).trim().toLowerCase()) ? st : null;
-      if(!keep || keep.origen !== "enlace:" + c.slice(0,24)){
-        st = vacio(o.nombre, o.proceso, o.items.filter(function(p){ return p && p.t; }).map(function(p){ return {t:String(p.t),f:p.f||"",e:"",n:"",ac:!!p.ac}; }));
-        st.origen = "enlace:" + c.slice(0,24);
-        if(keep){ st.logros = keep.logros; st.nuevos = keep.nuevos; st.semaforo = keep.semaforo; st.riesgo = keep.riesgo; st.necesito = keep.necesito; st.sinNecesito = keep.sinNecesito; }
+      var masViejo = keep && keep.enlaceG && o.g && String(o.g) < keep.enlaceG;
+      if((!keep || keep.origen !== origen) && !masViejo){
+        var k = function(t){ return String(t).toLowerCase().replace(/\s+/g," ").trim(); };
+        var antes = {}; if(keep) keep.previos.forEach(function(p){ antes[k(p.t)] = p; });
+        var nuevos = o.items.filter(function(p){ return p && p.t; }).map(function(p){
+          var a = antes[k(p.t)]; return {t:String(p.t), f: typeof p.f === "string" ? p.f : "", e: a ? a.e : "", n: a ? a.n : "", ac:!!p.ac}; });
+        var vistos = {}; nuevos.forEach(function(p){ vistos[k(p.t)] = 1; });
+        if(keep) keep.previos.forEach(function(p){ if(p.t && !vistos[k(p.t)] && (p.manual || p.e)) nuevos.push(p); });   // conserva lo marcado o agregado a mano
+        var base = st;
+        st = vacio(o.nombre, o.proceso, nuevos);
+        st.origen = origen; st.enlaceG = o.g ? String(o.g) : "";
+        if(keep){ st.logros = base.logros; st.nuevos = base.nuevos; st.semaforo = base.semaforo; st.riesgo = base.riesgo; st.necesito = base.necesito; st.sinNecesito = base.sinNecesito; }
       }
     }
     try{ history.replaceState(null, "", location.pathname + location.hash); }catch(e){}
@@ -592,9 +602,9 @@
   });
   function importarTexto(txt){
     var rs = decodeAll(txt).sort(function(a,b){ return a.semana < b.semana ? 1 : -1; });
-    var r = rs[0];
-    if(!r){ toast("No encontré un reporte en ese texto o archivo. Usa la copia descargada o el reporte completo, con la línea final."); return; }
-    if(r.semana === SEMANA){ toast("Ese reporte es de esta misma semana; sube el de la semana pasada."); return; }
+    if(!rs.length){ toast("No encontré un reporte en ese texto o archivo. Usa la copia descargada o el reporte completo, con la línea final."); return; }
+    var r = rs.filter(function(x){ return String(x.semana) < SEMANA; })[0];
+    if(!r){ toast("Ese reporte es de esta misma semana; sube el de la semana pasada."); return; }
     var ya = st.previos.map(function(p){ return p.t; });
     var items = arrastre(r).filter(function(p){ return ya.indexOf(p.t) < 0; });
     items.forEach(function(p){ st.previos.push(p); });
@@ -613,7 +623,7 @@
   // ---------- reporte ----------
   function limpio(){
     return {
-      v:2, semana:st.semana, nombre:st.nombre.trim(), proceso:st.proceso.trim(),
+      v:2, ts:Date.now(), semana:st.semana, nombre:st.nombre.trim(), proceso:st.proceso.trim(),
       semaforo:st.semaforo, riesgo: st.semaforo && st.semaforo !== "En ruta" ? st.riesgo.trim() : "",
       previos: st.previos.filter(function(p){ return p.t.trim(); }).map(function(p){ var o = {t:p.t.trim(),f:p.f||"",e:p.e||"Sin reporte",n:(p.n||"").trim()}; if(p.ac) o.ac = 1; return o; }),
       logros: st.logros.map(function(s){ return s.trim(); }).filter(Boolean),
