@@ -345,10 +345,11 @@
     var r = decodeAll($("importar-txt").value)[0];
     if(!r){ toast("No encontré el código del reporte. Pega el reporte completo, con la línea final."); return; }
     var items = arrastre(r), ya = st.previos.map(function(p){ return p.t; });
-    items.forEach(function(p){ if(ya.indexOf(p.t) < 0) st.previos.push(p); });
+    items = items.filter(function(p){ return ya.indexOf(p.t) < 0; });
+    items.forEach(function(p){ st.previos.push(p); });
     if(!st.nombre) st.nombre = r.nombre || ""; if(!st.proceso) st.proceso = r.proceso || "";
     persist(); renderAll(); $("importar").hidden = true; $("importar-txt").value = "";
-    toast(items.length ? "Se trajeron " + items.length + " compromisos." : "Ese reporte no tenía compromisos abiertos.");
+    toast(items.length ? "Se trajeron " + items.length + " compromisos." : "No había compromisos nuevos por traer.");
   });
 
   // ---------- reporte ----------
