@@ -326,6 +326,7 @@
         <div><label class="f" for="nombre">Tu nombre</label><input type="text" id="nombre" autocomplete="name" placeholder="Nombre y apellido"></div>
         <div><label class="f" for="proceso">Proceso que lideras</label><input type="text" id="proceso" placeholder="Ej.: Planeación"></div>
       </div>
+      <div style="margin-top:14px"><label class="f" for="correo">Tu correo de Explora (opcional: te llega copia del reporte)</label><input type="text" id="correo" inputmode="email" autocomplete="email" placeholder="nombre@parqueexplora.org"></div>
     </section>
 
     <section class="block" data-step="1">
@@ -382,12 +383,12 @@
     <div class="done-head">
       <span class="done-badge" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
       <div>
-        <h1 class="h1-sm">Tu reporte está listo</h1>
-        <p>Envíalo a la Dirección Financiera y Estratégica: "Copiar y abrir correo" lo deja listo para pegar.</p>
+        <h1 class="h1-sm" id="listo-t">Tu reporte está listo</h1>
+        <p id="listo-p">Envíalo a la Dirección Financiera y Estratégica: "Copiar y abrir correo" lo deja listo para pegar.</p>
       </div>
     </div>
     <ol class="send-steps">
-      <li class="send-step main">
+      <li class="send-step main" id="paso-correo">
         <span class="num" aria-hidden="true">1</span>
         <div>
           <h2>Envíalo por correo</h2>
@@ -399,7 +400,7 @@
         </div>
       </li>
       <li class="send-step">
-        <span class="num" aria-hidden="true">2</span>
+        <span class="num" aria-hidden="true" id="num-copia">2</span>
         <div>
           <h2>Guarda tu copia</h2>
           <p class="hint">Guarda la copia descargada: la semana entrante la subes con "Continuar desde mi archivo" y tus compromisos aparecen solos, en cualquier computador.</p>
@@ -432,6 +433,8 @@
 (function(){
   "use strict";
   var DESTINO = "jaime.florez@parqueexplora.org";
+  // URL del Apps Script que envía el reporte por correo (vacía = envío manual con "Copiar y abrir correo").
+  var ENVIO = "";
   var KEY_DRAFT = "uau_borrador_v2", KEY_LAST = "uau_ultimo_v1";
   var ESTADOS = ["Completado", "En avance", "Sin avance", "Bloqueado"];
   var SEMAFORO = ["En ruta", "Con riesgo", "Frenada"];
@@ -572,12 +575,15 @@
   function renderAll(){
     $("semana-lbl").textContent = "Semana que cierra el viernes " + dmy(st.semana);
     $("nombre").value = st.nombre; $("proceso").value = st.proceso;
+    if(st.correo == null) st.correo = load("uau_correo") || "";
+    $("correo").value = st.correo;
     $("sin-necesito").checked = !!st.sinNecesito; $("necesito").value = st.necesito; $("necesito").disabled = !!st.sinNecesito;
     renderSemaforo(); renderPrevios(); renderLogros(); renderNuevos();
   }
 
   $("nombre").addEventListener("input", function(e){ st.nombre = e.target.value; persist(); });
   $("proceso").addEventListener("input", function(e){ st.proceso = e.target.value; persist(); });
+  $("correo").addEventListener("input", function(e){ st.correo = e.target.value; save("uau_correo", e.target.value); persist(); });
   $("riesgo").addEventListener("input", function(e){ st.riesgo = e.target.value; persist(); });
   $("necesito").addEventListener("input", function(e){ st.necesito = e.target.value; persist(); });
   $("sin-necesito").addEventListener("change", function(e){ st.sinNecesito = e.target.checked; $("necesito").disabled = st.sinNecesito; persist(); });
@@ -662,13 +668,30 @@
       $("nuevos").querySelectorAll(".row").forEach(function(row, i){ var p = st.nuevos[i]; if(p && p.t.trim() && !p.f) row.querySelector("input[type=date]").classList.add("bad"); });
       $("nuevos").scrollIntoView({block:"center"}); return; }
     if(!r.previos.length && !r.logros.length && !r.nuevos.length){ toast("Agrega al menos un compromiso o un logro."); return; }
+    var correo = (st.correo || "").trim();
+    if(correo && !/^[^\s@]+@parqueexplora\.org$/i.test(correo)){ toast("El correo para la copia debe ser @parqueexplora.org (o déjalo vacío)."); $("correo").focus(); return; }
     ultimoTexto = texto(r);
     $("out").textContent = ultimoTexto;
-    save(KEY_LAST, r);
     var asunto = "Seguimiento Uno a Uno · " + r.nombre + " · " + dmy(r.semana);
     $("btn-correo").href = "mailto:" + DESTINO + "?subject=" + encodeURIComponent(asunto) + "&body=" + encodeURIComponent("(Pega aquí el reporte con Ctrl+V)\n\n");
-    location.hash = "listo";
+    if(!ENVIO){ save(KEY_LAST, r); modoListo("manual"); location.hash = "listo"; return; }
+    var b = $("btn-generar"); b.disabled = true; etiqueta(b, "Enviando…");
+    fetch(ENVIO, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({asunto:asunto, texto:ultimoTexto, copia:correo})})
+      .then(function(res){ return res.json(); })
+      .then(function(j){ if(!j || !j.ok) throw new Error((j && j.error) || "envio"); save(KEY_LAST, r); modoListo("enviado"); location.hash = "listo"; })
+      .catch(function(){ save(KEY_LAST, r); modoListo("fallo"); location.hash = "listo"; })
+      .then(function(){ b.disabled = false; etiqueta(b, "Enviar reporte"); });
   });
+  function etiqueta(b, t){ for(var i = 0; i < b.childNodes.length; i++){ if(b.childNodes[i].nodeType === 3 && b.childNodes[i].nodeValue.trim()){ b.childNodes[i].nodeValue = t; return; } } }
+  function modoListo(m){
+    var enviado = m === "enviado";
+    $("listo-t").textContent = enviado ? "Reporte enviado" : (m === "fallo" ? "No se pudo enviar automáticamente" : "Tu reporte está listo");
+    $("listo-p").textContent = enviado ? "Ya llegó a la Dirección Financiera y Estratégica. No tienes que hacer nada más." + ((st.correo||"").trim() ? " Te llega una copia a tu correo." : "")
+      : (m === "fallo" ? "Revisa tu conexión y vuelve a intentar, o envíalo por correo con el botón de abajo." : "Envíalo a la Dirección Financiera y Estratégica: \"Copiar y abrir correo\" lo deja listo para pegar.");
+    $("paso-correo").hidden = enviado;
+    $("num-copia").textContent = enviado ? "1" : "2";
+  }
+  if(ENVIO) etiqueta($("btn-generar"), "Enviar reporte");
   function copiar(t){
     function fallback(){ var ta = el("textarea"); ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.append(ta); ta.select();
       var ok = false; try{ ok = document.execCommand("copy"); }catch(e){} ta.remove(); return ok; }
