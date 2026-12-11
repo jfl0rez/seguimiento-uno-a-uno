@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seguimiento Uno a Uno · Parque Explora</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#2a2a33; --muted:#6a6a78; --line:#e6e6ee; --soft:#f6f7fb;
+    --blue:#0a6cf0; --blue-d:#0857c2; --ok:#1f9d63; --warn:#d98a00; --bad:#d64545;
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font-family:"Poppins",system-ui,sans-serif; color:var(--ink); line-height:1.55;
+    min-height:100vh;
+    background:linear-gradient(160deg,#bfe6e4 0%,#eef3f4 45%,#f6dfe4 100%) fixed;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:32px 16px 120px}
+  .card{background:#fff;border-radius:var(--radius);box-shadow:0 10px 30px rgba(40,40,70,.10);padding:40px 44px}
+  @media (max-width:600px){.card{padding:28px 20px}}
+  .brand{font-weight:500;font-size:15px;letter-spacing:.2px;color:var(--ink);display:flex;align-items:baseline;gap:4px;margin-bottom:22px}
+  .brand small{font-size:10px;color:var(--muted)}
+  .brand b{font-family:"Brush Script MT","Segoe Script",cursive;font-weight:400;font-size:30px;line-height:1}
+  h1{font-weight:500;font-size:34px;margin:0 0 16px;line-height:1.2}
+  h2{font-weight:600;font-size:17px;margin:0 0 4px}
+  p{margin:0 0 14px;color:#4a4a58}
+  .muted{color:var(--muted);font-size:14px}
+  .btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:8px;background:var(--blue);color:#fff;
+       font:500 16px "Poppins",sans-serif;padding:12px 22px;cursor:pointer;text-decoration:none}
+  .btn:hover{background:var(--blue-d)}
+  .btn.ghost{background:#fff;color:var(--blue);border:1.5px solid var(--blue)}
+  .btn.ghost:hover{background:#eef4ff}
+  .btn.small{font-size:14px;padding:7px 14px}
+  .link{background:none;border:0;color:var(--blue);font:500 14px "Poppins",sans-serif;cursor:pointer;padding:4px 0}
+  .link:hover{text-decoration:underline}
+  .x{background:none;border:0;color:#a0a0ad;font-size:20px;line-height:1;cursor:pointer;padding:6px 8px;border-radius:6px}
+  .x:hover{background:var(--soft);color:var(--bad)}
+
+  section.block{border-top:1px solid var(--line);padding:26px 0 6px}
+  section.block:first-of-type{border-top:0;padding-top:4px}
+  .num{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#eef4ff;color:var(--blue);font-size:13px;font-weight:600;margin-right:8px}
+  .hint{font-size:13px;color:var(--muted);margin:0 0 12px}
+  label.f{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+  input[type=text],input[type=date],textarea{
+    width:100%;font:400 15px "Poppins",sans-serif;color:var(--ink);border:1.5px solid var(--line);border-radius:10px;
+    padding:10px 12px;background:#fff;outline:none;transition:border-color .15s}
+  input:focus,textarea:focus{border-color:var(--blue)}
+  textarea{resize:vertical;min-height:70px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:600px){.grid2{grid-template-columns:1fr}}
+  .row{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px}
+  .row>input[type=text]{flex:1}
+  .row>input[type=date]{width:160px;flex:none}
+  @media (max-width:600px){.row{flex-wrap:wrap}.row>input[type=date]{width:auto;flex:1}}
+
+  .prev{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+  .prev .t{font-weight:500}
+  .prev .d{font-size:12px;color:var(--muted)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+  .chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font:500 13px "Poppins",sans-serif;color:var(--muted);cursor:pointer}
+  .chip[aria-pressed=true][data-v="Completado"]{background:#e7f6ee;border-color:var(--ok);color:var(--ok)}
+  .chip[aria-pressed=true][data-v="En avance"]{background:#eef4ff;border-color:var(--blue);color:var(--blue)}
+  .chip[aria-pressed=true][data-v="Bloqueado"]{background:#fdecec;border-color:var(--bad);color:var(--bad)}
+  .chip[aria-pressed=true][data-v="Sin avance"]{background:#fff5e0;border-color:var(--warn);color:#a76a00}
+  .prev input[type=text]{margin-top:10px;font-size:14px;padding:8px 10px}
+  .empty{background:var(--soft);border-radius:10px;padding:14px;font-size:14px;color:var(--muted)}
+
+  .toggle{display:flex;align-items:center;gap:8px;font-size:14px;margin-bottom:10px;cursor:pointer}
+  .toggle input{width:18px;height:18px;accent-color:var(--blue)}
+
+  .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);backdrop-filter:blur(6px);
+       border-top:1px solid var(--line);padding:12px 16px;display:flex;justify-content:center;gap:12px;align-items:center;z-index:5}
+  .bar .muted{margin-right:auto;max-width:300px}
+  .bar-in{max-width:760px;width:100%;display:flex;gap:12px;align-items:center}
+
+  pre.out{white-space:pre-wrap;word-break:break-word;background:var(--soft);border-radius:12px;padding:18px;font:400 14px/1.6 "Poppins",sans-serif;max-height:460px;overflow:auto;margin:0 0 18px}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+  .toast.on{opacity:1}
+
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:18px 0}
+  .stat{background:var(--soft);border-radius:12px;padding:12px 14px}
+  .stat b{display:block;font-size:24px;font-weight:600}
+  .stat span{font-size:12px;color:var(--muted)}
+  .alert{border-left:4px solid var(--bad);background:#fdf3f3;border-radius:8px;padding:10px 12px;margin-bottom:8px;font-size:14px}
+  .alert.w{border-color:var(--warn);background:#fff8ea}
+  .person{border:1.5px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+  .person h3{margin:0 0 2px;font-size:16px;font-weight:600}
+  .person ul{margin:6px 0 10px;padding-left:20px;font-size:14px}
+  .person .lbl{font-size:12px;color:var(--muted);margin-top:8px}
+  .tag{display:inline-block;font-size:12px;border-radius:999px;padding:1px 9px;margin-right:4px}
+  .tag.ok{background:#e7f6ee;color:var(--ok)} .tag.av{background:#eef4ff;color:var(--blue)}
+  .tag.bl{background:#fdecec;color:var(--bad)} .tag.sa{background:#fff5e0;color:#a76a00}
+  .foot{text-align:center;margin-top:18px;font-size:12px;color:#7a7a88}
+  .foot a{color:#7a7a88}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Inicio -->
+  <div id="v-inicio" class="card">
+    <div class="brand"><small>parque</small><b>explora</b></div>
+    <h1>Seguimiento Uno a Uno</h1>
+    <p>La estrategia <strong>Uno a Uno</strong> es una herramienta de la dirección Financiera y Estratégica diseñada para <strong>sostener conversaciones semanales, estructuradas y orientadas a resultados</strong> con cada miembro del equipo.</p>
+    <p>Facilita un <strong>seguimiento continuo del desempeño</strong>, refuerza la <strong>responsabilidad individual</strong> y <strong>alinea prioridades y metas</strong> con los objetivos de la Dirección y la estrategia corporativa.</p>
+    <p>El reporte <strong>debe enviarse cada viernes antes de las 2:00 p.m.</strong>, ya que la información consignada será la base del diálogo y la planificación de la semana siguiente.</p>
+    <p class="muted">Toma unos 5 minutos. Tus compromisos de la semana pasada aparecen solos si usas el mismo navegador.</p>
+    <div class="actions" style="margin-top:22px">
+      <a class="btn" href="#reporte">Empezar</a>
+    </div>
+  </div>
+
+  <!-- Reporte -->
+  <div id="v-reporte" class="card" hidden>
+    <div class="brand"><small>parque</small><b>explora</b></div>
+    <h1 style="font-size:28px">Reporte de la semana</h1>
+    <p class="muted" id="semana-lbl"></p>
+
+    <section class="block">
+      <div class="grid2">
+        <div><label class="f" for="nombre">Tu nombre</label><input type="text" id="nombre" autocomplete="name" placeholder="Nombre y apellido"></div>
+        <div><label class="f" for="proceso">Proceso que lideras</label><input type="text" id="proceso" placeholder="Ej.: Planeación"></div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2><span class="num">1</span>Compromisos de la semana pasada</h2>
+      <p class="hint">Marca cómo va cada uno. Una línea de comentario basta.</p>
+      <div id="prev-list"></div>
+      <div class="actions" style="margin-top:6px">
+        <button class="link" id="btn-importar" type="button">Traer compromisos desde mi reporte anterior</button>
+        <button class="link" id="btn-add-prev" type="button">+ Agregar uno a mano</button>
+      </div>
+      <div id="importar" hidden style="margin-top:10px">
+        <label class="f" for="importar-txt">Pega aquí tu reporte anterior completo</label>
+        <textarea id="importar-txt" rows="4"></textarea>
+        <div class="actions" style="margin-top:8px"><button class="btn small" id="btn-importar-ok" type="button">Traer compromisos</button></div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2><span class="num">2</span>Logros y avances</h2>
+      <p class="hint">Lo que se logró esta semana. Uno por línea, frases cortas.</p>
+      <div id="logros"></div>
+      <button class="link" data-add="logros" type="button">+ Agregar logro</button>
+    </section>
+
+    <section class="block">
+      <h2><span class="num">3</span>Compromisos para la próxima semana</h2>
+      <p class="hint">Qué vas a entregar y para cuándo. La semana entrante aparecerán en el punto 1.</p>
+      <div id="nuevos"></div>
+      <button class="link" data-add="nuevos" type="button">+ Agregar compromiso</button>
+    </section>
+
+    <section class="block">
+      <h2><span class="num">4</span>Decisiones e iniciativas</h2>
+      <p class="hint">Reuniones, decisiones tomadas o iniciativas en marcha. Opcional.</p>
+      <div id="decisiones"></div>
+      <button class="link" data-add="decisiones" type="button">+ Agregar</button>
+    </section>
+
+    <section class="block">
+      <h2><span class="num">5</span>Apoyo o validaciones que necesitas</h2>
+      <label class="toggle"><input type="checkbox" id="sin-apoyo"> Ninguno por ahora</label>
+      <textarea id="apoyo" rows="2" placeholder="Qué necesitas, de quién y para cuándo"></textarea>
+    </section>
+
+    <section class="block">
+      <h2><span class="num">6</span>Notas y evidencias</h2>
+      <p class="hint">Enlaces a archivos (Drive, SharePoint) u otros comentarios. Opcional.</p>
+      <textarea id="notas" rows="2"></textarea>
+    </section>
+  </div>
+
+  <!-- Listo -->
+  <div id="v-listo" class="card" hidden>
+    <div class="brand"><small>parque</small><b>explora</b></div>
+    <h1 style="font-size:28px">Tu reporte está listo</h1>
+    <p>Cópialo y pégalo en el correo o mensaje para la Dirección Financiera y Estratégica.</p>
+    <pre class="out" id="out"></pre>
+    <div class="actions">
+      <button class="btn" id="btn-copiar" type="button">Copiar reporte</button>
+      <a class="btn ghost" id="btn-correo" href="#">Copiar y abrir correo</a>
+      <a class="link" href="#reporte">Volver a editar</a>
+    </div>
+    <p class="muted" style="margin-top:16px">La línea final "Código" permite consolidar los reportes. No la borres.</p>
+  </div>
+
+  <!-- Consolidar -->
+  <div id="v-consolidar" class="card" hidden>
+    <div class="brand"><small>parque</small><b>explora</b></div>
+    <h1 style="font-size:28px">Consolidar reportes</h1>
+    <p class="muted">Pega uno o varios reportes recibidos, en cualquier orden. Nada sale de este navegador.</p>
+    <label class="f" for="cons-txt">Reportes</label>
+    <textarea id="cons-txt" rows="6" placeholder="Pega aquí los correos o mensajes recibidos"></textarea>
+    <details style="margin:12px 0">
+      <summary class="muted" style="cursor:pointer">Equipo esperado (para ver quién falta)</summary>
+      <textarea id="cons-equipo" rows="4" style="margin-top:8px" placeholder="Un nombre por línea, igual a como lo escriben"></textarea>
+    </details>
+    <div class="actions"><button class="btn" id="btn-cons" type="button">Consolidar</button></div>
+    <div id="cons-out" hidden>
+      <div class="stats" id="cons-stats"></div>
+      <div id="cons-alerts"></div>
+      <div id="cons-people"></div>
+      <div class="actions" style="margin-top:10px">
+        <button class="btn" id="btn-cons-copiar" type="button">Copiar síntesis para el director</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">Seguimiento Uno a Uno · Dirección Financiera y Estratégica · <a href="#consolidar">Consolidar</a></div>
+</div>
+
+<div class="bar" id="bar" hidden>
+  <div class="bar-in">
+    <span class="muted" id="bar-msg">Tu avance se guarda en este navegador.</span>
+    <button class="btn" id="btn-generar" type="button">Ver y copiar reporte</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+  // Correo de destino del botón "Copiar y abrir correo" (vacío = la persona elige el destinatario).
+  var DESTINO = "";
+  var KEY_DRAFT = "uau_borrador_v1", KEY_LAST = "uau_ultimo_v1", KEY_EQ = "uau_equipo_v1";
+  var ESTADOS = ["Completado", "En avance", "Sin avance", "Bloqueado"];
+  var $ = function(id){ return document.getElementById(id); };
+
+  // ---------- almacenamiento seguro ----------
+  function load(k){ try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; }catch(e){ return null; } }
+  function save(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+
+  // ---------- fechas ----------
+  function viernes(d){ d = new Date(d); d.setHours(0,0,0,0); var w = d.getDay(); // 0 dom .. 6 sáb
+    var diff = (w === 6) ? -1 : (w === 0 ? -2 : 5 - w); d.setDate(d.getDate()+diff); return d; }
+  function iso(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+  function dmy(s){ if(!s) return ""; var p = s.split("-"); return p[2]+"/"+p[1]+"/"+p[0]; }
+  var SEMANA = iso(viernes(new Date()));
+
+  // ---------- estado ----------
+  var st = load(KEY_DRAFT);
+  if(!st || st.semana !== SEMANA){
+    var prevName = st ? st.nombre : "", prevProc = st ? st.proceso : "";
+    var last = load(KEY_LAST);
+    st = { semana:SEMANA, nombre: (last && last.nombre) || prevName || "", proceso: (last && last.proceso) || prevProc || "",
+           previos: last && last.semana !== SEMANA ? arrastre(last) : [], logros:[""], nuevos:[{t:"",f:""}], decisiones:[""],
+           sinApoyo:false, apoyo:"", notas:"" };
+  }
+  function arrastre(r){
+    var out = [];
+    (r.previos||[]).forEach(function(p){ if(p.e !== "Completado" && p.t) out.push({t:p.t,f:p.f||"",e:"",n:""}); });
+    (r.nuevos||[]).forEach(function(p){ if(p.t) out.push({t:p.t,f:p.f||"",e:"",n:""}); });
+    return out;
+  }
+  function persist(){ save(KEY_DRAFT, st); }
+
+  // ---------- render del formulario ----------
+  function el(tag, attrs, text){ var e = document.createElement(tag); if(attrs) for(var k in attrs) e.setAttribute(k, attrs[k]); if(text!=null) e.textContent = text; return e; }
+
+  function renderList(key, placeholder){
+    var box = $(key); box.innerHTML = "";
+    st[key].forEach(function(v,i){
+      var row = el("div",{class:"row"});
+      var inp = el("input",{type:"text",placeholder:placeholder,"aria-label":placeholder}); inp.value = v;
+      inp.addEventListener("input", function(){ st[key][i] = inp.value; persist(); });
+      inp.addEventListener("keydown", function(ev){ if(ev.key === "Enter"){ ev.preventDefault(); st[key].splice(i+1,0,""); persist(); renderList(key,placeholder); box.querySelectorAll("input")[i+1].focus(); } });
+      var x = el("button",{class:"x",type:"button","aria-label":"Quitar"},"×");
+      x.addEventListener("click", function(){ st[key].splice(i,1); if(!st[key].length) st[key].push(""); persist(); renderList(key,placeholder); });
+      row.append(inp,x); box.append(row);
+    });
+  }
+  function renderNuevos(){
+    var box = $("nuevos"); box.innerHTML = "";
+    st.nuevos.forEach(function(v,i){
+      var row = el("div",{class:"row"});
+      var t = el("input",{type:"text",placeholder:"Compromiso","aria-label":"Compromiso"}); t.value = v.t;
+      var f = el("input",{type:"date","aria-label":"Fecha de entrega"}); f.value = v.f;
+      t.addEventListener("input", function(){ v.t = t.value; persist(); });
+      t.addEventListener("keydown", function(ev){ if(ev.key === "Enter"){ ev.preventDefault(); st.nuevos.splice(i+1,0,{t:"",f:""}); persist(); renderNuevos(); box.querySelectorAll("input[type=text]")[i+1].focus(); } });
+      f.addEventListener("input", function(){ v.f = f.value; persist(); });
+      var x = el("button",{class:"x",type:"button","aria-label":"Quitar"},"×");
+      x.addEventListener("click", function(){ st.nuevos.splice(i,1); if(!st.nuevos.length) st.nuevos.push({t:"",f:""}); persist(); renderNuevos(); });
+      row.append(t,f,x); box.append(row);
+    });
+  }
+  function renderPrevios(){
+    var box = $("prev-list"); box.innerHTML = "";
+    if(!st.previos.length){ box.append(el("div",{class:"empty"},"No hay compromisos de la semana pasada en este navegador. Puedes traerlos desde tu reporte anterior o agregarlos a mano.")); return; }
+    st.previos.forEach(function(p,i){
+      var c = el("div",{class:"prev"});
+      var head = el("div",{class:"row",style:"margin:0"});
+      var txt = el("div",{style:"flex:1"});
+      if(p.manual){ var ti = el("input",{type:"text",placeholder:"Compromiso","aria-label":"Compromiso"}); ti.value = p.t; ti.style.marginTop = "0";
+        ti.addEventListener("input", function(){ p.t = ti.value; persist(); }); txt.append(ti); }
+      else { txt.append(el("div",{class:"t"},p.t)); if(p.f) txt.append(el("div",{class:"d"},"Para el "+dmy(p.f))); }
+      var x = el("button",{class:"x",type:"button","aria-label":"Quitar"},"×");
+      x.addEventListener("click", function(){ st.previos.splice(i,1); persist(); renderPrevios(); });
+      head.append(txt,x); c.append(head);
+      var chips = el("div",{class:"chips",role:"group","aria-label":"Estado"});
+      ESTADOS.forEach(function(s){
+        var b = el("button",{class:"chip",type:"button","data-v":s,"aria-pressed":String(p.e===s)},s);
+        b.addEventListener("click", function(){ p.e = (p.e===s) ? "" : s; persist(); renderPrevios(); });
+        chips.append(b);
+      });
+      c.append(chips);
+      var n = el("input",{type:"text",placeholder: p.e==="Bloqueado" ? "¿Qué lo bloquea y qué necesitas?" : "Comentario (opcional)","aria-label":"Comentario"}); n.value = p.n||"";
+      n.addEventListener("input", function(){ p.n = n.value; persist(); });
+      c.append(n); box.append(c);
+    });
+  }
+  function renderAll(){
+    $("semana-lbl").textContent = "Semana que cierra el viernes " + dmy(st.semana);
+    $("nombre").value = st.nombre; $("proceso").value = st.proceso;
+    $("sin-apoyo").checked = !!st.sinApoyo; $("apoyo").value = st.apoyo; $("apoyo").disabled = !!st.sinApoyo;
+    $("notas").value = st.notas;
+    renderPrevios(); renderList("logros","Logro o avance"); renderNuevos(); renderList("decisiones","Decisión o iniciativa");
+  }
+
+  $("nombre").addEventListener("input", function(e){ st.nombre = e.target.value; persist(); });
+  $("proceso").addEventListener("input", function(e){ st.proceso = e.target.value; persist(); });
+  $("apoyo").addEventListener("input", function(e){ st.apoyo = e.target.value; persist(); });
+  $("notas").addEventListener("input", function(e){ st.notas = e.target.value; persist(); });
+  $("sin-apoyo").addEventListener("change", function(e){ st.sinApoyo = e.target.checked; $("apoyo").disabled = st.sinApoyo; persist(); });
+  document.querySelectorAll("[data-add]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var k = b.getAttribute("data-add");
+      if(k === "nuevos"){ st.nuevos.push({t:"",f:""}); renderNuevos(); var a = $("nuevos").querySelectorAll("input[type=text]"); a[a.length-1].focus(); }
+      else { st[k].push(""); renderList(k, k==="logros" ? "Logro o avance" : "Decisión o iniciativa"); var b2 = $(k).querySelectorAll("input"); b2[b2.length-1].focus(); }
+      persist();
+    });
+  });
+  $("btn-add-prev").addEventListener("click", function(){ st.previos.push({t:"",f:"",e:"",n:"",manual:true}); persist(); renderPrevios(); });
+  $("btn-importar").addEventListener("click", function(){ $("importar").hidden = !$("importar").hidden; });
+  $("btn-importar-ok").addEventListener("click", function(){
+    var r = decodeAll($("importar-txt").value)[0];
+    if(!r){ toast("No encontré el código del reporte. Pega el reporte completo, con la línea final."); return; }
+    var items = arrastre(r), ya = st.previos.map(function(p){ return p.t; });
+    items.forEach(function(p){ if(ya.indexOf(p.t) < 0) st.previos.push(p); });
+    if(!st.nombre) st.nombre = r.nombre || ""; if(!st.proceso) st.proceso = r.proceso || "";
+    persist(); renderAll(); $("importar").hidden = true; $("importar-txt").value = "";
+    toast(items.length ? "Se trajeron " + items.length + " compromisos." : "Ese reporte no tenía compromisos abiertos.");
+  });
+
+  // ---------- reporte ----------
+  function limpio(){
+    return {
+      v:1, semana:st.semana, nombre:st.nombre.trim(), proceso:st.proceso.trim(),
+      previos: st.previos.filter(function(p){ return p.t.trim(); }).map(function(p){ return {t:p.t.trim(),f:p.f||"",e:p.e||"Sin reporte",n:(p.n||"").trim()}; }),
+      logros: st.logros.map(function(s){ return s.trim(); }).filter(Boolean),
+      nuevos: st.nuevos.filter(function(p){ return p.t.trim(); }).map(function(p){ return {t:p.t.trim(),f:p.f||""}; }),
+      decisiones: st.decisiones.map(function(s){ return s.trim(); }).filter(Boolean),
+      apoyo: st.sinApoyo ? "" : st.apoyo.trim(), notas: st.notas.trim()
+    };
+  }
+  function cuenta(prev){ var c = {}; prev.forEach(function(p){ c[p.e] = (c[p.e]||0) + 1; }); return c; }
+  var ICON = {"Completado":"✓","En avance":"→","Sin avance":"·","Bloqueado":"✗","Sin reporte":"?"};
+
+  function texto(r){
+    var L = [], c = cuenta(r.previos), partes = [];
+    ["Completado","En avance","Sin avance","Bloqueado","Sin reporte"].forEach(function(k){ if(c[k]) partes.push(c[k] + " " + k.toLowerCase()); });
+    L.push("Seguimiento Uno a Uno · semana del " + dmy(r.semana));
+    L.push(r.nombre + (r.proceso ? " · " + r.proceso : ""));
+    L.push("En síntesis: " + (partes.length ? partes.join(", ") : "sin compromisos previos") + " · " + r.nuevos.length + " compromisos nuevos" + (r.apoyo ? " · pide apoyo" : ""));
+    L.push("");
+    if(r.previos.length){ L.push("Compromisos de la semana pasada");
+      r.previos.forEach(function(p){ L.push(ICON[p.e] + " " + p.e + ": " + p.t + (p.f ? " (para " + dmy(p.f) + ")" : "") + (p.n ? " — " + p.n : "")); }); L.push(""); }
+    L.push("Logros y avances"); (r.logros.length ? r.logros : ["Sin registro"]).forEach(function(s){ L.push("• " + s); }); L.push("");
+    L.push("Compromisos para la próxima semana"); (r.nuevos.length ? r.nuevos.map(function(p){ return p.t + (p.f ? " — para " + dmy(p.f) : ""); }) : ["Sin registro"]).forEach(function(s){ L.push("• " + s); }); L.push("");
+    if(r.decisiones.length){ L.push("Decisiones e iniciativas"); r.decisiones.forEach(function(s){ L.push("• " + s); }); L.push(""); }
+    L.push("Apoyo o validaciones"); L.push(r.apoyo || "Ninguno por ahora"); L.push("");
+    if(r.notas){ L.push("Notas y evidencias"); L.push(r.notas); L.push(""); }
+    L.push("Código: UAU1." + encode(r));
+    return L.join("\n");
+  }
+  function encode(o){ var b = new TextEncoder().encode(JSON.stringify(o)), s = ""; for(var i=0;i<b.length;i++) s += String.fromCharCode(b[i]);
+    return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
+  function decode(s){ try{ s = s.replace(/-/g,"+").replace(/_/g,"/"); while(s.length % 4) s += "="; var bin = atob(s), b = new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++) b[i] = bin.charCodeAt(i); return JSON.parse(new TextDecoder().decode(b)); }catch(e){ return null; } }
+  // Los correos a veces parten la línea larga del código: se unen trozos hasta que decodifique.
+  function decodeAll(txt){ var out = [], re = /UAU1\.([A-Za-z0-9_\-\s>]+)/g, m;
+    while((m = re.exec(String(txt)))){
+      re.lastIndex = m.index + 5;
+      var toks = m[1].split(/[\s>]+/).filter(Boolean), acc = "";
+      for(var i = 0; i < toks.length && i < 40; i++){ acc += toks[i]; var r = decode(acc); if(r && r.nombre !== undefined){ out.push(r); break; } }
+    }
+    return out; }
+
+  var ultimoTexto = "";
+  $("btn-generar").addEventListener("click", function(){
+    var r = limpio();
+    if(!r.nombre){ toast("Escribe tu nombre."); $("nombre").focus(); return; }
+    if(!r.logros.length && !r.previos.length){ toast("Agrega al menos un logro o el estado de un compromiso."); return; }
+    ultimoTexto = texto(r);
+    $("out").textContent = ultimoTexto;
+    save(KEY_LAST, r);
+    var asunto = "Seguimiento Uno a Uno · " + r.nombre + " · " + dmy(r.semana);
+    $("btn-correo").href = "mailto:" + encodeURIComponent(DESTINO) + "?subject=" + encodeURIComponent(asunto) + "&body=" + encodeURIComponent("(Pega aquí el reporte con Ctrl+V)\n\n");
+    location.hash = "listo";
+  });
+  function copiar(t){
+    function fallback(){ var ta = el("textarea"); ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.append(ta); ta.select();
+      var ok = false; try{ ok = document.execCommand("copy"); }catch(e){} ta.remove(); return ok; }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      return navigator.clipboard.writeText(t).then(function(){ return true; }, function(){ return fallback(); });
+    }
+    return Promise.resolve(fallback());
+  }
+  $("btn-copiar").addEventListener("click", function(){ copiar(ultimoTexto).then(function(ok){ toast(ok ? "Reporte copiado. Pégalo en tu correo o mensaje." : "No se pudo copiar: selecciona el texto y cópialo."); }); });
+  $("btn-correo").addEventListener("click", function(){ copiar(ultimoTexto).then(function(ok){ toast(ok ? "Copiado. Pégalo en el correo con Ctrl+V." : "Selecciona el texto y cópialo."); }); });
+
+  // ---------- consolidar ----------
+  var eqGuardado = load(KEY_EQ); if(eqGuardado) $("cons-equipo").value = eqGuardado;
+  $("cons-equipo").addEventListener("input", function(e){ save(KEY_EQ, e.target.value); });
+  var sintesis = "";
+  function norm(s){ return String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\s+/g," ").trim(); }
+  $("btn-cons").addEventListener("click", function(){
+    var rs = decodeAll($("cons-txt").value);
+    if(!rs.length){ toast("No encontré reportes. Pega el texto completo, con la línea \"Código\"."); return; }
+    var porPersona = {};
+    rs.forEach(function(r){ var k = norm(r.nombre); if(!porPersona[k] || porPersona[k].semana <= r.semana) porPersona[k] = r; });
+    var lista = Object.keys(porPersona).map(function(k){ return porPersona[k]; }).sort(function(a,b){ return a.nombre.localeCompare(b.nombre); });
+    var tot = {comp:0, av:0, bl:0, nuevos:0, apoyo:0}, alertas = [];
+    lista.forEach(function(r){
+      r.previos.forEach(function(p){
+        if(p.e === "Completado") tot.comp++; else if(p.e === "En avance") tot.av++; else if(p.e === "Bloqueado") tot.bl++;
+        if(p.e === "Bloqueado") alertas.push({c:"", t:"Bloqueado · " + r.nombre + ": " + p.t + (p.n ? " — " + p.n : "")});
+        else if(p.e !== "Completado" && p.f && p.f < r.semana) alertas.push({c:"w", t:"Vencido (" + dmy(p.f) + ") · " + r.nombre + ": " + p.t});
+      });
+      tot.nuevos += r.nuevos.length;
+      if(r.apoyo){ tot.apoyo++; alertas.push({c:"w", t:"Pide apoyo · " + r.nombre + ": " + r.apoyo}); }
+    });
+    var esperados = $("cons-equipo").value.split(/\n/).map(function(s){ return s.trim(); }).filter(Boolean);
+    var faltan = esperados.filter(function(n){ return !porPersona[norm(n)]; });
+
+    var S = $("cons-stats"); S.innerHTML = "";
+    [[lista.length + (esperados.length ? " / " + esperados.length : ""), "reportes"], [tot.comp, "completados"], [tot.av, "en avance"], [tot.bl, "bloqueados"], [tot.nuevos, "compromisos nuevos"], [tot.apoyo, "piden apoyo"]]
+      .forEach(function(x){ var d = el("div",{class:"stat"}); d.append(el("b",null,String(x[0])), el("span",null,x[1])); S.append(d); });
+    var A = $("cons-alerts"); A.innerHTML = "";
+    if(faltan.length) A.append(el("div",{class:"alert w"},"Sin reporte: " + faltan.join(", ")));
+    alertas.forEach(function(a){ A.append(el("div",{class:"alert " + a.c}, a.t)); });
+    var P = $("cons-people"); P.innerHTML = "";
+    var TAG = {"Completado":"ok","En avance":"av","Bloqueado":"bl","Sin avance":"sa","Sin reporte":"sa"};
+    lista.forEach(function(r){
+      var d = el("div",{class:"person"});
+      d.append(el("h3",null,r.nombre), el("div",{class:"muted"},(r.proceso ? r.proceso + " · " : "") + "semana del " + dmy(r.semana)));
+      if(r.logros.length){ d.append(el("div",{class:"lbl"},"Logros")); var ul = el("ul"); r.logros.forEach(function(s){ ul.append(el("li",null,s)); }); d.append(ul); }
+      if(r.previos.length){ d.append(el("div",{class:"lbl"},"Compromisos anteriores")); var ul2 = el("ul");
+        r.previos.forEach(function(p){ var li = el("li"); li.append(el("span",{class:"tag " + (TAG[p.e]||"sa")},p.e), document.createTextNode(p.t + (p.n ? " — " + p.n : ""))); ul2.append(li); }); d.append(ul2); }
+      if(r.nuevos.length){ d.append(el("div",{class:"lbl"},"Próxima semana")); var ul3 = el("ul"); r.nuevos.forEach(function(p){ ul3.append(el("li",null,p.t + (p.f ? " — para " + dmy(p.f) : ""))); }); d.append(ul3); }
+      if(r.decisiones.length){ d.append(el("div",{class:"lbl"},"Decisiones e iniciativas")); var ul4 = el("ul"); r.decisiones.forEach(function(s){ ul4.append(el("li",null,s)); }); d.append(ul4); }
+      if(r.notas){ d.append(el("div",{class:"lbl"},"Notas"), el("div",{style:"font-size:14px"},r.notas)); }
+      P.append(d);
+    });
+
+    var L = [];
+    L.push("Seguimiento Uno a Uno · síntesis del equipo");
+    L.push(lista.length + (esperados.length ? " de " + esperados.length : "") + " reportes · " + tot.comp + " compromisos completados · " + tot.av + " en avance · " + tot.bl + " bloqueados · " + tot.nuevos + " nuevos");
+    if(faltan.length) L.push("Sin reporte: " + faltan.join(", "));
+    if(alertas.length){ L.push(""); L.push("Requiere atención"); alertas.forEach(function(a){ L.push("• " + a.t); }); }
+    L.push(""); L.push("Por persona");
+    lista.forEach(function(r){
+      var c = cuenta(r.previos), partes = [];
+      ["Completado","En avance","Sin avance","Bloqueado"].forEach(function(k){ if(c[k]) partes.push(c[k] + " " + k.toLowerCase()); });
+      L.push(""); L.push(r.nombre + (r.proceso ? " (" + r.proceso + ")" : "") + (partes.length ? " · " + partes.join(", ") : ""));
+      r.logros.forEach(function(s){ L.push("  • " + s); });
+      if(r.nuevos.length) L.push("  Próxima semana: " + r.nuevos.map(function(p){ return p.t + (p.f ? " (" + dmy(p.f) + ")" : ""); }).join("; "));
+    });
+    sintesis = L.join("\n");
+    $("cons-out").hidden = false;
+  });
+  $("btn-cons-copiar").addEventListener("click", function(){ copiar(sintesis).then(function(ok){ toast(ok ? "Síntesis copiada." : "No se pudo copiar."); }); });
+
+  // ---------- navegación ----------
+  var t0;
+  function toast(m){ var t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(t0); t0 = setTimeout(function(){ t.classList.remove("on"); }, 2600); }
+  function route(){
+    var h = (location.hash || "#inicio").slice(1);
+    if(h === "listo" && !ultimoTexto) h = "reporte";
+    ["inicio","reporte","listo","consolidar"].forEach(function(v){ $("v-" + v).hidden = (v !== h); });
+    if(["inicio","reporte","listo","consolidar"].indexOf(h) < 0) $("v-inicio").hidden = false;
+    $("bar").hidden = (h !== "reporte");
+    if(h === "reporte") renderAll();
+    window.scrollTo(0,0);
+  }
+  window.addEventListener("hashchange", route);
+  route();
+})();
+</script>
+</body>
+</html>
